@@ -232,7 +232,7 @@
 
     .stats {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
       margin-bottom: 18px;
     }
@@ -364,13 +364,113 @@
       color: var(--muted);
     }
 
+
+    /* =========================
+       PREMIUM
+    ========================= */
+
+    .badge.premium {
+      background: #fff3cf;
+      border-color: #f0dc9a;
+      color: #7a5a00;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .check-row input {
+      width: auto;
+      margin: 0;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 26, 23, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 92vh;
+      overflow: auto;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .row .form-group {
+      flex: 1;
+      min-width: 130px;
+      margin-bottom: 0;
+    }
+
+    .code-box {
+      font-family: monospace;
+      min-height: 110px;
+    }
+
+    .code-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .code-row code {
+      font-weight: 700;
+    }
+
+    .code-row span {
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .code-used code {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
     /* =========================
        RESPONSIVE
     ========================= */
 
     @media (max-width: 600px) {
       .stats {
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: 1fr 1fr;
       }
 
       .stat {
@@ -538,6 +638,20 @@
           </div>
         </div>
 
+
+        <div class="stat">
+          <div
+            id="premiumCount"
+            class="stat-number"
+          >
+            0
+          </div>
+
+          <div class="stat-label">
+            Premium PDFs
+          </div>
+        </div>
+
       </div>
 
 
@@ -655,6 +769,34 @@
 
             <div class="form-group full">
 
+              <label class="check-row" for="isPremium">
+                <input id="isPremium" type="checkbox">
+                🔒 Premium (locked) PDF
+              </label>
+
+              <div id="premiumFields" class="hidden">
+                <div class="grid">
+
+                  <div class="form-group">
+                    <label for="price">Price in GH₵ (optional)</label>
+                    <input id="price" type="number" min="0" max="9999" step="0.01" placeholder="e.g. 5.00">
+                    <div class="hint">Shown to students. Leave empty for no price.</div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="pointsRequired">Points to unlock (optional)</label>
+                    <input id="pointsRequired" type="number" min="0" max="100000" step="1" placeholder="Empty = default">
+                    <div class="hint">Empty uses the default points below.</div>
+                  </div>
+
+                </div>
+              </div>
+
+            </div>
+
+
+            <div class="form-group full">
+
               <label for="meta">
                 Description / Information
               </label>
@@ -726,8 +868,96 @@
 
       </section>
 
+
+      <!-- PREMIUM SETTINGS -->
+
+      <section class="section">
+
+        <div class="section-title">
+          Premium settings
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label for="defaultPoints">Default points to unlock a Premium PDF</label>
+            <input id="defaultPoints" type="number" min="0" max="100000" step="1">
+          </div>
+          <button id="saveDefaultPoints" class="btn btn-green" type="button">Save</button>
+        </div>
+        <div class="hint">Used by every Premium PDF that has no points of its own.</div>
+        <div id="settingsMessage" class="message"></div>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:20px 0">
+
+        <div class="section-title" style="font-size:17px;margin-bottom:8px">Access codes</div>
+        <div class="hint" style="margin:0 0 12px">
+          One code unlocks ALL Premium PDFs for one student, and works once. Give codes to winners or to students who pay.
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label for="codeCount">How many codes</label>
+            <input id="codeCount" type="number" min="1" max="200" value="5">
+          </div>
+          <div class="form-group">
+            <label for="codeNote">Note (who or why)</label>
+            <input id="codeNote" type="text" maxlength="60" placeholder="e.g. December winners">
+          </div>
+          <button id="makeCodes" class="btn btn-dark" type="button">Make codes</button>
+        </div>
+
+        <div id="newCodesWrap" class="hidden" style="margin-top:14px">
+          <label for="newCodes">New codes (copy them now)</label>
+          <textarea id="newCodes" class="code-box" readonly></textarea>
+          <button id="copyCodes" class="btn btn-light" type="button" style="margin-top:8px">Copy all</button>
+        </div>
+
+        <div id="codesMessage" class="message"></div>
+
+        <div style="margin-top:18px;font-weight:800">Recent codes</div>
+        <div id="codeList" class="hint">Loading…</div>
+
+      </section>
+
     </main>
 
+  </div>
+
+
+  <!-- LOCK SETTINGS MODAL -->
+
+  <div id="lockModal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="modal-title">Lock settings</div>
+      <div id="lockFileTitle" class="hint" style="margin:0 0 14px"></div>
+
+      <label class="check-row" for="lockPremium">
+        <input id="lockPremium" type="checkbox">
+        🔒 Premium (locked) PDF
+      </label>
+
+      <div id="lockFields">
+        <div class="form-group">
+          <label for="lockPrice">Price in GH₵ (optional)</label>
+          <input id="lockPrice" type="number" min="0" max="9999" step="0.01" placeholder="e.g. 5.00">
+        </div>
+
+        <div class="form-group">
+          <label for="lockPoints">Points to unlock (optional)</label>
+          <input id="lockPoints" type="number" min="0" max="100000" step="1" placeholder="Empty = default">
+          <div class="hint">Empty uses the default points in Premium settings.</div>
+        </div>
+      </div>
+
+      <div class="hint" id="lockMoveNote"></div>
+
+      <div id="lockMessage" class="message"></div>
+
+      <div class="actions" style="margin-top:14px">
+        <button id="lockSave" class="btn btn-green" type="button">Save</button>
+        <button id="lockCancel" class="btn btn-light" type="button">Cancel</button>
+      </div>
+    </div>
   </div>
 
 
@@ -743,6 +973,13 @@ const SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsZXFzbGd1ZXByc2Z5YXpwbHdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzNDAwODEsImV4cCI6MjEwNTkxNjA4MX0.MlTBZj6BcoUtN_dDf_8xMtUF9G4Lk5iTPhRKEnaxuCY";
 
 const BUCKET = "pdfs";
+
+/* Premium PDFs are kept in a private bucket. */
+const PREMIUM_BUCKET = "premium-pdfs";
+
+function bucketOf(file) {
+  return file && file.premium ? PREMIUM_BUCKET : BUCKET;
+}
 
 
 /* =========================================================
@@ -980,6 +1217,8 @@ function showApp() {
 
   loadFiles();
 
+  loadPremiumSettings();
+
 }
 
 
@@ -1075,7 +1314,7 @@ async function loadFiles() {
   } = await supabaseClient
     .from("files")
     .select(
-      "id, title, subject, type, meta, storage_path, created_at"
+      "id, title, subject, type, meta, storage_path, created_at, premium, price, points_required"
     )
     .order(
       "created_at",
@@ -1144,6 +1383,10 @@ function updateStats() {
   subjectCount.textContent =
     subjects.size;
 
+
+  document.getElementById("premiumCount").textContent =
+    allFiles.filter(file => file.premium).length;
+
 }
 
 
@@ -1201,6 +1444,22 @@ function renderFiles(files) {
                 : ""
             }
 
+            ${
+              file.premium
+                ? `<span class="badge premium">🔒 Premium</span>
+                   <span class="badge premium">${
+                     file.price !== null && file.price !== undefined && Number(file.price) > 0
+                       ? "GH₵ " + Number(file.price).toFixed(2)
+                       : "No price"
+                   }</span>
+                   <span class="badge premium">${
+                     file.points_required !== null && file.points_required !== undefined
+                       ? escapeHtml(file.points_required) + " points"
+                       : "Default points"
+                   }</span>`
+                : ""
+            }
+
           </div>
 
 
@@ -1227,6 +1486,13 @@ function renderFiles(files) {
               onclick="editFile('${escapeHtml(file.id)}')"
             >
               Edit
+            </button>
+
+            <button
+              class="btn btn-green"
+              onclick="openLock('${escapeHtml(file.id)}')"
+            >
+              ${file.premium ? "🔒 Lock settings" : "🔒 Lock this PDF"}
             </button>
 
             <button
@@ -1316,6 +1582,61 @@ refreshButton.addEventListener(
    UPLOAD PDF
    ========================================================= */
 
+document.getElementById("isPremium").addEventListener(
+  "change",
+  function() {
+
+    document
+      .getElementById("premiumFields")
+      .classList.toggle("hidden", !this.checked);
+
+  }
+);
+
+
+/* Reads the price and points fields. Returns null when something is wrong. */
+
+function readPremiumValues(priceText, pointsText, messageElement) {
+
+  let price = null;
+  let points = null;
+
+  priceText = String(priceText).trim();
+  pointsText = String(pointsText).trim();
+
+  if (priceText !== "") {
+
+    price = Number(priceText);
+
+    if (!isFinite(price) || price < 0 || price > 9999.99) {
+
+      showMessage(messageElement, "Price must be between 0 and 9999.99.", "error");
+      return null;
+
+    }
+
+    price = Math.round(price * 100) / 100;
+
+  }
+
+  if (pointsText !== "") {
+
+    points = Number(pointsText);
+
+    if (!Number.isInteger(points) || points < 0 || points > 100000) {
+
+      showMessage(messageElement, "Points must be a whole number from 0 to 100000.", "error");
+      return null;
+
+    }
+
+  }
+
+  return { price, points };
+
+}
+
+
 uploadForm.addEventListener(
   "submit",
   async function(event) {
@@ -1323,6 +1644,27 @@ uploadForm.addEventListener(
     event.preventDefault();
 
     hideMessage(uploadMessage);
+
+
+    const isPremium =
+      document.getElementById("isPremium").checked;
+
+    let premiumValues = { price: null, points: null };
+
+    if (isPremium) {
+
+      premiumValues =
+        readPremiumValues(
+          document.getElementById("price").value,
+          document.getElementById("pointsRequired").value,
+          uploadMessage
+        );
+
+      if (!premiumValues) {
+        return;
+      }
+
+    }
 
 
     const title =
@@ -1428,7 +1770,7 @@ uploadForm.addEventListener(
         error: storageError
       } = await supabaseClient
         .storage
-        .from(BUCKET)
+        .from(isPremium ? PREMIUM_BUCKET : BUCKET)
         .upload(
           storagePath,
           file,
@@ -1463,7 +1805,10 @@ uploadForm.addEventListener(
           subject: subject || null,
           type: type || null,
           meta: meta || null,
-          storage_path: storagePath
+          storage_path: storagePath,
+          premium: isPremium,
+          price: isPremium ? premiumValues.price : null,
+          points_required: isPremium ? premiumValues.points : null
 
         });
 
@@ -1478,7 +1823,7 @@ uploadForm.addEventListener(
 
         await supabaseClient
           .storage
-          .from(BUCKET)
+          .from(isPremium ? PREMIUM_BUCKET : BUCKET)
           .remove([storagePath]);
 
 
@@ -1498,6 +1843,8 @@ uploadForm.addEventListener(
 
 
       uploadForm.reset();
+
+      document.getElementById("premiumFields").classList.add("hidden");
 
 
       await loadFiles();
@@ -1550,7 +1897,7 @@ async function downloadFile(id) {
       error
     } = await supabaseClient
       .storage
-      .from(BUCKET)
+      .from(bucketOf(file))
       .download(
         file.storage_path
       );
@@ -1756,7 +2103,7 @@ async function deleteFile(id) {
       error: storageError
     } = await supabaseClient
       .storage
-      .from(BUCKET)
+      .from(bucketOf(file))
       .remove([
         file.storage_path
       ]);
@@ -1812,6 +2159,469 @@ async function deleteFile(id) {
   }
 
 }
+
+
+/* =========================================================
+   LOCK SETTINGS (make a PDF Premium, set price and points)
+   ========================================================= */
+
+let lockingId = null;
+
+const lockModal = document.getElementById("lockModal");
+const lockPremium = document.getElementById("lockPremium");
+const lockMessage = document.getElementById("lockMessage");
+
+
+function updateLockFields() {
+
+  document
+    .getElementById("lockFields")
+    .classList.toggle("hidden", !lockPremium.checked);
+
+  const file =
+    allFiles.find(item => item.id === lockingId);
+
+  const note =
+    document.getElementById("lockMoveNote");
+
+  if (file && lockPremium.checked !== !!file.premium) {
+
+    note.textContent =
+      lockPremium.checked
+        ? "Saving moves this PDF into the private Premium folder and removes the public copy."
+        : "Saving moves this PDF back to the public library, so anyone can open it.";
+
+  } else {
+
+    note.textContent = "";
+
+  }
+
+}
+
+
+lockPremium.addEventListener("change", updateLockFields);
+
+
+function openLock(id) {
+
+  const file =
+    allFiles.find(item => item.id === id);
+
+  if (!file) {
+
+    alert("PDF not found.");
+    return;
+
+  }
+
+  lockingId = id;
+
+  hideMessage(lockMessage);
+
+  document.getElementById("lockFileTitle").textContent = file.title || "";
+
+  lockPremium.checked = !!file.premium;
+
+  document.getElementById("lockPrice").value =
+    file.price !== null && file.price !== undefined ? file.price : "";
+
+  document.getElementById("lockPoints").value =
+    file.points_required !== null && file.points_required !== undefined
+      ? file.points_required
+      : "";
+
+  updateLockFields();
+
+  lockModal.classList.remove("hidden");
+
+}
+
+
+function closeLock() {
+
+  lockModal.classList.add("hidden");
+
+  lockingId = null;
+
+}
+
+
+document.getElementById("lockCancel").addEventListener("click", closeLock);
+
+lockModal.addEventListener("click", function(event) {
+
+  if (event.target === lockModal) {
+    closeLock();
+  }
+
+});
+
+
+document.getElementById("lockSave").addEventListener(
+  "click",
+  async function() {
+
+    const file =
+      allFiles.find(item => item.id === lockingId);
+
+    if (!file) {
+      return;
+    }
+
+    hideMessage(lockMessage);
+
+    const wantPremium = lockPremium.checked;
+
+    let values = { price: null, points: null };
+
+    if (wantPremium) {
+
+      values =
+        readPremiumValues(
+          document.getElementById("lockPrice").value,
+          document.getElementById("lockPoints").value,
+          lockMessage
+        );
+
+      if (!values) {
+        return;
+      }
+
+    }
+
+    const saveButton = document.getElementById("lockSave");
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    let warning = "";
+
+    try {
+
+      const fromBucket = bucketOf(file);
+      const toBucket = wantPremium ? PREMIUM_BUCKET : BUCKET;
+      const moving = fromBucket !== toBucket;
+
+      if (moving) {
+
+        /* 1. copy the file into the other folder */
+
+        const {
+          data: blob,
+          error: readError
+        } = await supabaseClient
+          .storage
+          .from(fromBucket)
+          .download(file.storage_path);
+
+        if (readError) {
+          throw new Error("Could not read the PDF: " + readError.message);
+        }
+
+        const {
+          error: copyError
+        } = await supabaseClient
+          .storage
+          .from(toBucket)
+          .upload(
+            file.storage_path,
+            blob,
+            {
+              contentType: "application/pdf",
+              upsert: true
+            }
+          );
+
+        if (copyError) {
+          throw new Error("Could not copy the PDF: " + copyError.message);
+        }
+
+      }
+
+      /* 2. update the database row */
+
+      const {
+        error: updateError
+      } = await supabaseClient
+        .from("files")
+        .update({
+          premium: wantPremium,
+          price: wantPremium ? values.price : null,
+          points_required: wantPremium ? values.points : null
+        })
+        .eq("id", file.id);
+
+      if (updateError) {
+
+        if (moving) {
+
+          /* undo the copy so nothing is left behind */
+
+          await supabaseClient
+            .storage
+            .from(toBucket)
+            .remove([file.storage_path]);
+
+        }
+
+        throw new Error("Could not save: " + updateError.message);
+
+      }
+
+      /* 3. remove the old copy */
+
+      if (moving) {
+
+        const {
+          error: removeError
+        } = await supabaseClient
+          .storage
+          .from(fromBucket)
+          .remove([file.storage_path]);
+
+        if (removeError) {
+
+          warning =
+            "Saved, but the old copy could not be deleted: " +
+            removeError.message +
+            ". " +
+            (wantPremium
+              ? "Delete it by hand from the public pdfs folder, or anyone with its link can still open it."
+              : "");
+
+        }
+
+      }
+
+      closeLock();
+
+      await loadFiles();
+
+      if (warning) {
+        alert(warning);
+      }
+
+    } catch (error) {
+
+      console.error(error);
+
+      showMessage(
+        lockMessage,
+        error.message || "Could not save.",
+        "error"
+      );
+
+    }
+
+    saveButton.disabled = false;
+    saveButton.textContent = "Save";
+
+  }
+);
+
+
+/* =========================================================
+   PREMIUM SETTINGS: default points and access codes
+   ========================================================= */
+
+const settingsMessage = document.getElementById("settingsMessage");
+const codesMessage = document.getElementById("codesMessage");
+
+
+function settingsError(error) {
+
+  const text = String(error && error.message ? error.message : "");
+
+  if (/not_admin/.test(text)) {
+    return "This account is not an admin.";
+  }
+
+  if (/invalid_points/.test(text)) {
+    return "Points must be a whole number from 0 to 100000.";
+  }
+
+  if (/does not exist|schema cache|42883|PGRST/i.test(text)) {
+    return "Premium has not been set up yet. Run busy-brains-premium.sql in Supabase first.";
+  }
+
+  return text || "Something went wrong.";
+
+}
+
+
+async function loadPremiumSettings() {
+
+  const {
+    data,
+    error
+  } = await supabaseClient.rpc("admin_get_default_points");
+
+  if (error) {
+
+    showMessage(settingsMessage, settingsError(error), "error");
+    return;
+
+  }
+
+  document.getElementById("defaultPoints").value = data;
+
+  loadCodes();
+
+}
+
+
+document.getElementById("saveDefaultPoints").addEventListener(
+  "click",
+  async function() {
+
+    hideMessage(settingsMessage);
+
+    const value = Number(document.getElementById("defaultPoints").value);
+
+    if (!Number.isInteger(value) || value < 0 || value > 100000) {
+
+      showMessage(settingsMessage, "Points must be a whole number from 0 to 100000.", "error");
+      return;
+
+    }
+
+    const {
+      error
+    } = await supabaseClient.rpc("admin_set_default_points", { p_points: value });
+
+    if (error) {
+
+      showMessage(settingsMessage, settingsError(error), "error");
+      return;
+
+    }
+
+    showMessage(settingsMessage, "Saved. The default is now " + value + " points.", "success");
+
+  }
+);
+
+
+async function loadCodes() {
+
+  const box = document.getElementById("codeList");
+
+  const {
+    data,
+    error
+  } = await supabaseClient.rpc("admin_list_codes");
+
+  if (error) {
+
+    box.textContent = settingsError(error);
+    return;
+
+  }
+
+  if (!data || !data.length) {
+
+    box.textContent = "No codes yet.";
+    return;
+
+  }
+
+  box.innerHTML =
+    data.map(row => {
+
+      const used = !!row.used_by;
+
+      const status =
+        used
+          ? "Used by " + escapeHtml(row.used_by) + " on " +
+            escapeHtml(new Date(row.used_at).toLocaleDateString())
+          : "Not used" + (row.note ? " · " + escapeHtml(row.note) : "");
+
+      return `
+        <div class="code-row ${used ? "code-used" : ""}">
+          <code>${escapeHtml(row.code)}</code>
+          <span>${status}</span>
+        </div>
+      `;
+
+    }).join("");
+
+}
+
+
+document.getElementById("makeCodes").addEventListener(
+  "click",
+  async function() {
+
+    hideMessage(codesMessage);
+
+    const count = Number(document.getElementById("codeCount").value);
+
+    if (!Number.isInteger(count) || count < 1 || count > 200) {
+
+      showMessage(codesMessage, "Choose a number from 1 to 200.", "error");
+      return;
+
+    }
+
+    const button = document.getElementById("makeCodes");
+
+    button.disabled = true;
+
+    const {
+      data,
+      error
+    } = await supabaseClient.rpc(
+      "admin_make_codes",
+      {
+        p_count: count,
+        p_note: document.getElementById("codeNote").value.trim() || null
+      }
+    );
+
+    button.disabled = false;
+
+    if (error) {
+
+      showMessage(codesMessage, settingsError(error), "error");
+      return;
+
+    }
+
+    document.getElementById("newCodes").value = (data || []).join("\n");
+
+    document.getElementById("newCodesWrap").classList.remove("hidden");
+
+    showMessage(codesMessage, (data || []).length + " codes made.", "success");
+
+    loadCodes();
+
+  }
+);
+
+
+document.getElementById("copyCodes").addEventListener(
+  "click",
+  async function() {
+
+    const box = document.getElementById("newCodes");
+
+    try {
+
+      await navigator.clipboard.writeText(box.value);
+
+      showMessage(codesMessage, "Copied.", "success");
+
+    } catch (error) {
+
+      box.select();
+
+      showMessage(codesMessage, "Press copy on your keyboard or menu to copy the selected codes.", "success");
+
+    }
+
+  }
+);
 
 
 /* =========================================================
