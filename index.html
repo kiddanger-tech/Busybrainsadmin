@@ -890,6 +890,19 @@
 
       <!-- TOURNAMENTS -->
 
+      <section class="section" id="modSection">
+        <div class="section-title">Community moderation</div>
+        <div class="hint" style="margin:0 0 12px">Approve student questions and answers, review shared PDFs, and clean up live chat. Reported messages appear first.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-dark" type="button" data-mod="qa">Questions &amp; answers</button>
+          <button class="btn btn-light" type="button" data-mod="chat">Live chat</button>
+          <button class="btn btn-light" type="button" data-mod="pdf">Shared PDFs</button>
+          <select id="modRoom"><option value="">All rooms</option><option value="general">General</option><option value="maths">Maths</option><option value="science">Science</option><option value="gk">General Knowledge</option><option value="literature">Literature</option><option value="stem">STEM</option><option value="help">Homework help</option></select>
+        </div>
+        <div id="modMsg" class="message"></div>
+        <div id="modBody" style="margin-top:10px"></div>
+      </section>
+
       <section class="section" id="paySection">
         <div class="section-title">Payments (Moolre)</div>
         <div class="hint" style="margin:0 0 12px">Money in, refunds and prize payouts for paid tournaments. Refunds are due when a tournament is cancelled (too few players) or someone paid but could not be registered.</div>
@@ -1371,6 +1384,7 @@ function showApp() {
   trLoadList();
   emFillTournaments();
   payFill();
+  modLoad("qa");
 
 }
 
@@ -3371,6 +3385,47 @@ document.addEventListener("click", async (e) => {
     }
   } catch (err) { msg.textContent = err.message || "Something went wrong."; }
 });
+
+
+/* ---------- community moderation ---------- */
+let modMode = "qa";
+function modWhen(ts) { return new Date(ts).toLocaleString([], { dateStyle: "short", timeStyle: "short" }); }
+async function modLoad(mode) {
+  modMode = mode || modMode;
+  document.querySelectorAll("[data-mod]").forEach(b => { b.classList.toggle("btn-dark", b.dataset.mod === modMode); b.classList.toggle("btn-light", b.dataset.mod !== modMode); });
+  const box = document.getElementById("modBody"), msg = document.getElementById("modMsg"); msg.textContent = "Loading…";
+  let res;
+  if (modMode === "qa") res = await supabaseClient.rpc("admin_qa_list", { p_status: "pending" });
+  else if (modMode === "chat") res = await supabaseClient.rpc("admin_chat_recent", { p_room: document.getElementById("modRoom").value || null });
+  else res = await supabaseClient.rpc("admin_pdf_list");
+  if (res.error) { msg.textContent = /does not exist|schema cache|PGRST/i.test(res.error.message || "") ? "Run busy-brains-chat.sql in Supabase first." : "Could not load."; box.innerHTML = ""; return; }
+  const rows = res.data || []; msg.textContent = rows.length + " item(s)";
+  if (!rows.length) { box.innerHTML = '<div class="hint">Nothing here right now.</div>'; return; }
+  box.innerHTML = rows.map(r => {
+    if (modMode === "qa") return '<div class="lq-event" data-id="' + r.id + '"><div><strong>' + escapeHtml(r.name) + '</strong> ' + (r.parent_id ? '(answer to: ' + escapeHtml((r.question || "").slice(0, 80)) + ')' : '· ' + escapeHtml(r.subject || "")) +
+      '<br>' + escapeHtml(r.body) + '<br><span class="hint">' + modWhen(r.ts) + '</span></div><div class="actions"><button class="btn btn-green" data-qa="approved">Approve</button> <button class="btn btn-light" data-qa="hidden">Hide</button></div></div>';
+    if (modMode === "chat") return '<div class="lq-event" data-id="' + r.id + '" data-user="' + escapeHtml(r.username) + '"><div><strong>' + escapeHtml(r.name) + '</strong> · ' + escapeHtml(r.room) + ' · ' + modWhen(r.ts) +
+      (r.reports ? ' · <span style="color:#b64031">' + r.reports + ' report(s)</span>' : '') + (r.hidden ? ' · hidden' : '') + (r.muted ? ' · muted' : '') + '<br>' + escapeHtml(r.body) + '</div>' +
+      '<div class="actions"><button class="btn btn-light" data-chat="' + (r.hidden ? "show" : "hide") + '">' + (r.hidden ? "Show" : "Hide") + '</button> <button class="btn btn-light" data-chat="mute">Mute 24h</button> <button class="btn btn-light" data-chat="unmute">Unmute</button></div></div>';
+    return '<div class="lq-event" data-id="' + r.id + '"><div><strong>' + escapeHtml(r.title) + '</strong> · ' + escapeHtml(r.subject || "") + ' · by ' + escapeHtml(r.name) + ' · ' + escapeHtml(r.status) + '<br><span class="hint">Open Supabase → Storage → submissions → ' + escapeHtml(r.path) + ' to read it. ' + modWhen(r.ts) + '</span></div>' +
+      '<div class="actions"><button class="btn btn-green" data-pdf="approved">Approved</button> <button class="btn btn-light" data-pdf="rejected">Reject</button></div></div>';
+  }).join("");
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target, row = t.closest("[data-id]");
+  try {
+    if (t.dataset.mod) return modLoad(t.dataset.mod);
+    if (!row) return;
+    if (t.dataset.qa) await supabaseClient.rpc("admin_qa_set", { p_id: row.dataset.id, p_status: t.dataset.qa });
+    else if (t.dataset.pdf) await supabaseClient.rpc("admin_pdf_set", { p_id: row.dataset.id, p_status: t.dataset.pdf });
+    else if (t.dataset.chat === "hide" || t.dataset.chat === "show") await supabaseClient.rpc("admin_chat_hide", { p_id: +row.dataset.id, p_hidden: t.dataset.chat === "hide" });
+    else if (t.dataset.chat === "mute") await supabaseClient.rpc("admin_chat_mute", { p_username: row.dataset.user, p_hours: 24, p_reason: "chat moderation" });
+    else if (t.dataset.chat === "unmute") await supabaseClient.rpc("admin_chat_mute", { p_username: row.dataset.user, p_hours: 0 });
+    else return;
+    modLoad();
+  } catch (err) { document.getElementById("modMsg").textContent = "Something went wrong."; }
+});
+document.addEventListener("change", (e) => { if (e.target.id === "modRoom") modLoad("chat"); });
 
 async function trLoadList() {
   const box = document.getElementById("trList");
