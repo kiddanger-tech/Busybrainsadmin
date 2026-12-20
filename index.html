@@ -588,9 +588,7 @@
 
       </form>
 
-      <div class="or-line">or</div>
-      <button id="googleLogin" class="btn btn-google" type="button">Continue with Google</button>
-      <div class="hint" style="margin-top:10px;text-align:center">New admin? Open the invite link you were sent, then continue with Google.</div>
+      <div class="hint" style="margin-top:10px;text-align:center">New admin? Use the email and password the owner sent you.</div>
 
       <div id="loginMessage" class="message"></div>
 
@@ -598,11 +596,26 @@
 
   </section>
 
-  <!-- INVITE / AGREEMENT -->
+  <!-- FIRST LOGIN: CHOOSE YOUR OWN PASSWORD -->
+  <section id="pwScreen" class="hidden">
+    <div class="login-card">
+      <div class="logo">Busy Brains</div>
+      <div class="tagline">Choose your own password</div>
+      <div id="pwWho" class="hint"></div>
+      <div class="hint" style="margin:6px 0">The password the owner sent you was temporary. Choose a new one that only you know (at least 10 characters).</div>
+      <label>New password<input id="pwNew" type="password" autocomplete="new-password" minlength="10"></label>
+      <label>Repeat it<input id="pwNew2" type="password" autocomplete="new-password" minlength="10"></label>
+      <button id="pwSave" class="btn btn-primary" type="button">Save password and continue</button>
+      <button id="pwOut" class="btn btn-light" type="button" style="margin-top:8px;width:100%">Sign out</button>
+      <div id="pwMsg" class="message"></div>
+    </div>
+  </section>
+
+  <!-- AGREEMENT -->
   <section id="inviteScreen" class="hidden">
     <div class="login-card">
       <div class="logo">Busy Brains</div>
-      <div class="tagline" id="invTitle">Admin invitation</div>
+      <div class="tagline" id="invTitle">Admin agreement</div>
       <div id="invWho" class="hint"></div>
       <div id="invPerms" class="hint" style="margin:6px 0"></div>
       <div class="agree-box" id="invBody"></div>
@@ -953,27 +966,29 @@
 
       <section class="section" data-tab="team" id="teamSection">
         <div class="section-title">Team</div>
-        <div class="hint" style="margin:0 0 12px">Invite helpers and choose what each one can do. They get a link, sign in with Google and accept the agreement. You can change their access or remove them at any time.</div>
+        <div class="hint" style="margin:0 0 12px">Create an account for each helper with their email and a password, choose what they can do, then send them the message. They sign in on this page with that email and password, choose their own password, accept the agreement, and get their own dashboard. You can change their access, pause, reset the password or remove them at any time.</div>
 
-        <strong>Invite a new admin</strong>
+        <strong>Helper page address</strong>
+        <div class="hint" style="margin:4px 0">Where helpers sign in (your helper site). It goes into the message you send them. Saved in this browser.</div>
+        <input id="helperUrl" type="url" placeholder="https://your-helper-site.netlify.app/" style="width:100%;margin-bottom:14px">
+
+        <strong>Add a new admin</strong>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
-          <input id="invEmail" type="email" placeholder="Their Google email (recommended)" style="flex:1;min-width:220px">
-          <select id="invDays"><option value="3">Link valid 3 days</option><option value="7" selected>Link valid 7 days</option><option value="14">Link valid 14 days</option></select>
+          <input id="nwEmail" type="email" placeholder="Their email (Gmail is fine)" autocomplete="off" style="flex:1;min-width:220px">
+          <input id="nwPass" type="text" placeholder="Temporary password (10+ characters)" autocomplete="off" style="flex:1;min-width:220px">
+          <button id="nwGen" class="btn btn-light" type="button">Generate</button>
         </div>
-        <div class="perm-grid" id="invPermGrid"></div>
-        <button id="invCreate" class="btn btn-green" type="button">Create invite link</button>
-        <div id="invLinkBox" class="hidden" style="margin-top:10px">
-          <div class="hint">Send this link to them yourself. It works once and shows only now.</div>
-          <input id="invLink" readonly style="width:100%;font:12px monospace">
-          <button id="invCopy" class="btn btn-dark" type="button" style="margin-top:6px">Copy link</button>
+        <div class="perm-grid" id="nwPermGrid"></div>
+        <button id="nwCreate" class="btn btn-green" type="button">Create admin</button>
+        <div id="nwBox" class="hidden" style="margin-top:10px">
+          <div class="hint">Send this message to them yourself. The password is shown only now, so copy it before you leave this page.</div>
+          <textarea id="nwText" readonly style="width:100%;min-height:150px;font:13px monospace"></textarea>
+          <button id="nwCopy" class="btn btn-dark" type="button" style="margin-top:6px">Copy message</button>
         </div>
         <div id="teamMsg" class="message"></div>
 
         <div style="margin-top:18px"><strong>Admins</strong></div>
         <div id="teamAdmins"></div>
-
-        <div style="margin-top:18px"><strong>Invites</strong></div>
-        <div id="teamInvites" class="hint"></div>
 
         <div style="margin-top:18px"><strong>Admin agreement</strong> <span id="agVer" class="hint"></span></div>
         <div class="hint">Publishing a new version makes every admin accept it again before they can work.</div>
@@ -1381,7 +1396,6 @@ async function checkCurrentSession() {
   } else {
 
     showLogin();
-    if (pendingInvite()) showMessage(loginMessage, "You were invited to help run Busy Brains. Continue with Google to accept.", "success");
 
   }
 }
@@ -1395,18 +1409,10 @@ async function checkCurrentSession() {
 const ALL_PERMS = [["library","📚 Library (upload and manage PDFs)"],["compete","🏆 Tournaments, live quizzes and SMS"],["premium","💎 Premium (codes and settings)"],["community","💬 Community (moderation)"],["payments","💰 Payments (refunds and prizes)"],["email","📧 Email list"]];
 let ME = null;
 function can(perm) { return !!ME && ME.perms.indexOf(perm) !== -1; }
-function pendingInvite() { try { return localStorage.getItem("bb_invite") || ""; } catch (e) { return ""; } }
-function clearInvite() { try { localStorage.removeItem("bb_invite"); } catch (e) {} }
-(function captureInvite() {
-  const t = new URLSearchParams(location.search).get("invite");
-  if (!t) return;
-  try { localStorage.setItem("bb_invite", t); } catch (e) {}
-  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
-})();
-
 function showScreen(which) {
   loginScreen.classList.toggle("hidden", which !== "login");
   document.getElementById("inviteScreen").classList.toggle("hidden", which !== "invite");
+  document.getElementById("pwScreen").classList.toggle("hidden", which !== "pw");
   app.classList.toggle("hidden", which !== "app");
 }
 
@@ -1414,7 +1420,6 @@ async function checkAdmin() {
   const { data: { user } } = await supabaseClient.auth.getUser();
   if (!user) {
     showLogin();
-    if (pendingInvite()) showMessage(loginMessage, "You were invited to help run Busy Brains. Continue with Google to accept.", "success");
     return;
   }
   let me = null;
@@ -1431,19 +1436,42 @@ async function checkAdmin() {
   } else { me = r.data; }
 
   if (!me.is_admin) {
-    if (pendingInvite()) { await showInvite(user); return; }
     await supabaseClient.auth.signOut(); showLogin();
-    showMessage(loginMessage, "This Google account is not a Busy Brains admin. Ask the owner for an invite link.", "error");
+    showMessage(loginMessage, "This account is not a Busy Brains admin.", "error");
     return;
   }
-  clearInvite();
+  if (me.paused) {
+    await supabaseClient.auth.signOut(); showLogin();
+    showMessage(loginMessage, "Your admin access is paused. Ask the owner.", "error");
+    return;
+  }
   ME = me;
+  if (me.must_change) { showPwScreen(me); return; }
   if (me.agree_needed) { showAgreement(me); return; }
   showApp();
 }
 
-/* ---------- invite + agreement screen ---------- */
-let invMode = "invite", invAgreement = null;
+/* ---------- first-login password + agreement screens ---------- */
+let invAgreement = null;
+function showPwScreen(me) {
+  document.getElementById("pwWho").textContent = "Signed in as " + (me.email || "");
+  document.getElementById("pwNew").value = ""; document.getElementById("pwNew2").value = ""; document.getElementById("pwMsg").textContent = "";
+  showScreen("pw");
+}
+document.getElementById("pwOut").addEventListener("click", async () => { await supabaseClient.auth.signOut(); ME = null; showLogin(); });
+document.getElementById("pwSave").addEventListener("click", async () => {
+  const msg = document.getElementById("pwMsg"), btn = document.getElementById("pwSave");
+  const a = document.getElementById("pwNew").value, b = document.getElementById("pwNew2").value;
+  if (a.length < 10) { showMessage(msg, "Use at least 10 characters.", "error"); return; }
+  if (a !== b) { showMessage(msg, "The two passwords are not the same.", "error"); return; }
+  btn.disabled = true;
+  const up = await supabaseClient.auth.updateUser({ password: a });
+  if (up.error) { showMessage(msg, /same|different/i.test(up.error.message || "") ? "Choose a password different from the one you were sent." : "Could not save: " + up.error.message, "error"); btn.disabled = false; return; }
+  const r = await supabaseClient.rpc("admin_password_changed");
+  btn.disabled = false;
+  if (r.error) { showMessage(msg, "Saved the password but could not continue: " + r.error.message, "error"); return; }
+  await checkAdmin();
+});
 function invFill(title, who, perms, agreement) {
   document.getElementById("invTitle").textContent = title;
   document.getElementById("invWho").textContent = who;
@@ -1454,21 +1482,7 @@ function invFill(title, who, perms, agreement) {
   showScreen("invite");
 }
 const permLabel = (k) => (ALL_PERMS.find(x => x[0] === k) || [k, k])[1];
-async function showInvite(user) {
-  const tok = pendingInvite();
-  const [pk, ag] = await Promise.all([supabaseClient.rpc("admin_invite_peek", { p_token: tok }), supabaseClient.rpc("admin_agreement_get")]);
-  const v = pk.data;
-  if (pk.error || !v || !v.valid) {
-    const why = v && v.reason;
-    clearInvite(); await supabaseClient.auth.signOut(); showLogin();
-    showMessage(loginMessage, why === "wrong_email" ? "This invite was made for a different Google account (" + (v.email_hint || "") + "). Sign in with that account." : why === "used" ? "This invite link was already used." : why === "expired" ? "This invite link has expired. Ask for a new one." : why === "revoked" ? "This invite was cancelled." : "This invite link is not valid.", "error");
-    return;
-  }
-  invMode = "invite";
-  invFill("Admin invitation", "Signed in as " + (user.email || "") + ". You are invited to help run Busy Brains.", "You will be able to: " + v.perms.map(permLabel).join(" · "), (ag.data || { title: "", body: "" }));
-}
 function showAgreement(me) {
-  invMode = "agree";
   invFill("The admin agreement changed", "Signed in as " + (me.email || "") + ". Please read and accept the new version to continue.", "", me.agreement);
 }
 document.getElementById("invOk").addEventListener("change", (e) => { document.getElementById("invAccept").disabled = !e.target.checked; });
@@ -1476,16 +1490,12 @@ document.getElementById("invOut").addEventListener("click", async () => { await 
 document.getElementById("invAccept").addEventListener("click", async () => {
   const msg = document.getElementById("invMsg"), btn = document.getElementById("invAccept");
   btn.disabled = true;
-  const call = invMode === "invite"
-    ? supabaseClient.rpc("admin_accept", { p_token: pendingInvite(), p_version: invAgreement.version })
-    : supabaseClient.rpc("admin_agree", { p_version: invAgreement.version });
-  const { error } = await call;
+  const { error } = await supabaseClient.rpc("admin_agree", { p_version: invAgreement.version });
   if (error) {
     const m = error.message || "";
-    showMessage(msg, /agreement_changed/.test(m) ? "The agreement was just updated. Reload this page and read the new version." : /wrong_email/.test(m) ? "This invite is for a different Google account." : /invite_invalid/.test(m) ? "This invite is no longer valid." : /already_admin/.test(m) ? "This account is already an admin." : "Could not finish. Try again.", "error");
+    showMessage(msg, /agreement_changed/.test(m) ? "The agreement was just updated. Reload this page and read the new version." : "Could not finish. Try again.", "error");
     btn.disabled = false; return;
   }
-  clearInvite();
   await checkAdmin();
 });
 
@@ -3772,13 +3782,6 @@ async function trResults(t) {
   document.querySelectorAll(".section[data-tab]").forEach((el) => el.classList.add("tab-off"));
 })();
 
-/* ---------- Google sign-in for admins ---------- */
-document.getElementById("googleLogin").addEventListener("click", async () => {
-  hideMessage(loginMessage);
-  const { error } = await supabaseClient.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
-  if (error) showMessage(loginMessage, "Could not start Google sign-in: " + error.message, "error");
-});
-
 /* ---------- Team tab (owner) ---------- */
 function teamMsg(t, type) { showMessage(document.getElementById("teamMsg"), t, type || "success"); }
 const fmtWhen = (v) => v ? new Date(v).toLocaleString() : "never";
@@ -3786,16 +3789,17 @@ const teamErr = (e) => /not_owner/.test(e.message || "") ? "Only the owner can d
 function permBoxes(selected, name) {
   return ALL_PERMS.map(([k, label]) => '<label><input type="checkbox" data-perm="' + k + '" ' + (selected.indexOf(k) !== -1 ? "checked" : "") + '> ' + escapeHtml(label) + '</label>').join("");
 }
-document.getElementById("invPermGrid").innerHTML = permBoxes([], "inv");
+document.getElementById("nwPermGrid").innerHTML = permBoxes([], "nw");
 async function teamLoad() {
   const { data, error } = await supabaseClient.rpc("admin_team_list");
   if (error) { document.getElementById("teamAdmins").innerHTML = '<div class="hint">' + escapeHtml(teamErr(error)) + '</div>'; return; }
-  document.getElementById("teamAdmins").innerHTML = data.admins.map((a) =>
-    '<div class="team-row" data-uid="' + a.user_id + '"><strong>' + escapeHtml(a.email || a.user_id) + '</strong> · ' + (a.role === "owner" ? "Owner (everything)" : "Admin") +
-    '<div class="hint">Last seen: ' + fmtWhen(a.last_seen) + (a.role === "owner" ? "" : " · agreement v" + (a.agreed_version || "not accepted") + (a.agreed_version === data.version ? "" : " (needs the latest)")) + '</div>' +
-    (a.role === "owner" ? "" : '<div class="perm-grid">' + permBoxes(a.perms || [], "t") + '</div><button class="btn btn-dark" data-save="1" type="button">Save access</button> <button class="btn btn-red" data-remove="1" type="button">Remove</button>') + '</div>').join("");
-  document.getElementById("teamInvites").innerHTML = data.invites.length ? data.invites.map((i) =>
-    '<div class="team-row">' + escapeHtml(i.email || "any Google account") + ' · ' + i.perms.map(permLabel).join(", ") + '<br>' + i.state + (i.state === "pending" ? " · until " + fmtWhen(i.expires_at) + ' <button class="btn btn-light" data-revoke="' + i.id + '" type="button">Cancel invite</button>' : "") + '</div>').join("") : "No invites yet.";
+  document.getElementById("teamAdmins").innerHTML = data.admins.map((a) => {
+    const owner = a.role === "owner";
+    const state = owner ? "Owner (everything)" : !a.active ? "Admin · PAUSED" : a.must_change ? "Admin · has not set their own password yet" : "Admin";
+    return '<div class="team-row" data-uid="' + a.user_id + '" data-email="' + escapeHtml(a.email || "") + '"><strong>' + escapeHtml(a.email || a.user_id) + '</strong> · ' + state +
+    '<div class="hint">Last seen: ' + fmtWhen(a.last_seen) + (owner ? "" : " · agreement " + (a.agreed_version ? "v" + a.agreed_version : "not accepted yet") + (a.agreed_version && a.agreed_version !== data.version ? " (needs the latest)" : "")) + '</div>' +
+    (owner ? "" : '<div class="perm-grid">' + permBoxes(a.perms || [], "t") + '</div><button class="btn btn-dark" data-save="1" type="button">Save access</button> <button class="btn btn-light" data-pause="' + (a.active ? "1" : "0") + '" type="button">' + (a.active ? "Pause" : "Resume") + '</button> <button class="btn btn-light" data-reset="1" type="button">Reset password</button> <button class="btn btn-red" data-remove="1" type="button">Remove</button>') + '</div>';
+  }).join("");
   document.getElementById("agVer").textContent = "(current: version " + data.version + ")";
   const ag = await supabaseClient.rpc("admin_agreement_get");
   if (ag.data) { document.getElementById("agTitle").value = ag.data.title; document.getElementById("agBody").value = ag.data.body; }
@@ -3808,20 +3812,48 @@ async function teamAudit() {
   box.innerHTML = data.length ? data.map((r) => '<div style="padding:4px 0;border-bottom:1px solid #ece6da">' + fmtWhen(r.at) + ' · <strong>' + escapeHtml(r.email || "system") + '</strong> · ' + escapeHtml(r.action) + (r.detail ? " · " + escapeHtml(r.detail) : "") + '</div>').join("") : "Nothing yet.";
 }
 const chosenPerms = (root) => [...root.querySelectorAll("input[data-perm]:checked")].map((x) => x.dataset.perm);
-document.getElementById("invCreate").addEventListener("click", async () => {
-  const perms = chosenPerms(document.getElementById("invPermGrid"));
+const HELPER_KEY = "bb_helper_url";
+const SITE_ADMIN_URL = () => { let v = ""; try { v = (localStorage.getItem(HELPER_KEY) || "").trim(); } catch (e) {} return v || (location.origin + location.pathname.replace(/[^\/]*$/, "") + "helper.html"); };
+(function () { const el = document.getElementById("helperUrl"); try { el.value = localStorage.getItem(HELPER_KEY) || ""; } catch (e) {} el.addEventListener("change", () => { let v = el.value.trim(); if (v && !/^https?:\/\//i.test(v)) v = "https://" + v; el.value = v; try { localStorage.setItem(HELPER_KEY, v); } catch (e) {} teamMsg(v ? "Helper page address saved." : "Cleared. The message will use helper.html next to this page."); }); })();
+function genPassword() {
+  const a = new Uint8Array(14); crypto.getRandomValues(a);
+  return Array.from(a, (x) => "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 56]).join("");
+}
+function credMessage(email, pass) {
+  return "You have been added as an admin on Busy Brains.\n\nSign-in page: " + SITE_ADMIN_URL() + "\nEmail: " + email + "\nTemporary password: " + pass +
+    "\n\nSign in with the email and password above (not Google). You will be asked to choose your own password and accept the admin agreement. Do not share these details with anyone.";
+}
+async function teamFn(body) {
+  const { data, error } = await supabaseClient.functions.invoke("team", { body });
+  if (error) {
+    let code = "", detail = "";
+    try { const j = await error.context.json(); code = j.error || ""; detail = j.detail || ""; } catch (e) {}
+    return { error: code || (error.name === "FunctionsFetchError" ? "unreachable" : "failed"), detail };
+  }
+  return { data };
+}
+const teamFnErr = (c, d) => ({ not_owner: "Only the owner can do this.", bad_email: "That email does not look right.", weak_password: "The password must be at least 10 characters.", bad_perms: "Tick at least one permission.", email_exists: "That email already has a Busy Brains account (maybe a student). Use a different email for the admin account.", not_found: "That admin was not found.", unreachable: "Could not reach the team function. Deploy it in Supabase (Edge Functions → team) with Verify JWT off.", create_failed: "Could not create the account. " + (d || ""), update_failed: "Could not change the password. " + (d || "") }[c] || ("Something went wrong (" + c + ")."));
+document.getElementById("nwGen").addEventListener("click", () => { document.getElementById("nwPass").value = genPassword(); });
+document.getElementById("nwCreate").addEventListener("click", async () => {
+  const email = document.getElementById("nwEmail").value.trim().toLowerCase(), pass = document.getElementById("nwPass").value;
+  const perms = chosenPerms(document.getElementById("nwPermGrid"));
+  if (!email) { teamMsg("Type their email.", "error"); return; }
+  if (pass.length < 10) { teamMsg("The password must be at least 10 characters. Press Generate for a strong one.", "error"); return; }
   if (!perms.length) { teamMsg("Tick at least one permission.", "error"); return; }
-  const { data, error } = await supabaseClient.rpc("admin_invite_create", { p_email: document.getElementById("invEmail").value, p_perms: perms, p_days: Number(document.getElementById("invDays").value) });
-  if (error) { teamMsg(teamErr(error), "error"); return; }
-  document.getElementById("invLink").value = location.origin + location.pathname + "?invite=" + data.token;
-  document.getElementById("invLinkBox").classList.remove("hidden");
-  teamMsg("Invite created. Copy the link now.");
-  document.getElementById("invEmail").value = "";
+  const btn = document.getElementById("nwCreate"); btn.disabled = true;
+  const r = await teamFn({ action: "create", email, password: pass, perms });
+  btn.disabled = false;
+  if (r.error) { teamMsg(teamFnErr(r.error, r.detail), "error"); return; }
+  document.getElementById("nwText").value = credMessage(email, pass);
+  document.getElementById("nwBox").classList.remove("hidden");
+  teamMsg("Admin created. Copy the message below and send it to them.");
+  document.getElementById("nwEmail").value = ""; document.getElementById("nwPass").value = "";
+  document.getElementById("nwPermGrid").querySelectorAll("input").forEach((x) => { x.checked = false; });
   teamLoad();
 });
-document.getElementById("invCopy").addEventListener("click", async () => {
-  const v = document.getElementById("invLink").value;
-  try { await navigator.clipboard.writeText(v); teamMsg("Link copied."); } catch (e) { document.getElementById("invLink").select(); teamMsg("Press copy on your keyboard.", "error"); }
+document.getElementById("nwCopy").addEventListener("click", async () => {
+  const t = document.getElementById("nwText");
+  try { await navigator.clipboard.writeText(t.value); teamMsg("Message copied."); } catch (e) { t.select(); teamMsg("Select the text and copy it.", "error"); }
 });
 document.getElementById("teamSection").addEventListener("click", async (e) => {
   const row = e.target.closest("[data-uid]");
@@ -3830,11 +3862,21 @@ document.getElementById("teamSection").addEventListener("click", async (e) => {
     teamMsg(error ? teamErr(error) : "Access saved.", error ? "error" : "success"); teamLoad();
   } else if (e.target.dataset.remove && row) {
     if (!confirm("Remove this admin? They lose access immediately.")) return;
-    const { error } = await supabaseClient.rpc("admin_team_remove", { p_user: row.dataset.uid });
-    teamMsg(error ? teamErr(error) : "Admin removed.", error ? "error" : "success"); teamLoad();
-  } else if (e.target.dataset.revoke) {
-    const { error } = await supabaseClient.rpc("admin_invite_revoke", { p_invite: e.target.dataset.revoke });
-    teamMsg(error ? teamErr(error) : "Invite cancelled.", error ? "error" : "success"); teamLoad();
+    const r = await teamFn({ action: "remove", user_id: row.dataset.uid });
+    teamMsg(r.error ? teamFnErr(r.error, r.detail) : "Admin removed.", r.error ? "error" : "success"); teamLoad();
+  } else if (e.target.dataset.pause && row) {
+    const pausing = e.target.dataset.pause === "1";
+    if (pausing && !confirm("Pause this admin? They are blocked until you resume them.")) return;
+    const { error } = await supabaseClient.rpc("admin_team_pause", { p_user: row.dataset.uid, p_on: pausing });
+    teamMsg(error ? teamErr(error) : pausing ? "Admin paused." : "Admin resumed.", error ? "error" : "success"); teamLoad();
+  } else if (e.target.dataset.reset && row) {
+    if (!confirm("Set a new temporary password for this admin? They must choose their own password at next sign-in.")) return;
+    const pass = genPassword(), email = row.dataset.email;
+    const r = await teamFn({ action: "reset_password", user_id: row.dataset.uid, password: pass });
+    if (r.error) { teamMsg(teamFnErr(r.error, r.detail), "error"); return; }
+    document.getElementById("nwText").value = credMessage(email, pass).replace("You have been added as an admin on Busy Brains.", "Your Busy Brains admin password was reset.");
+    document.getElementById("nwBox").classList.remove("hidden");
+    teamMsg("Password reset. Copy the message and send it to them."); teamLoad();
   }
 });
 document.getElementById("agSave").addEventListener("click", async () => {
